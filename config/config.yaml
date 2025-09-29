@@ -1,0 +1,84 @@
+# General settings
+device: cuda
+episode_number: "00036"
+# image_dir: ../data/datasets/asu/episode_{episode_number}
+# output_dir: ../data/datasets/asu/episode_{episode_number}/output
+# dataset_path: ../data/datasets/asu/episode_{episode_number}
+image_dir: data/input
+output_dir: data/output
+dataset_path: data/input
+# --- Run Settings ---
+run_settings:
+  workflow: default
+  pipeline: full
+  labels: ["robot", "white plate", "bowl", "ramekin", "gas hob", "cabinet", "chocolate bar"] # Add your custom labels here, or leave empty to use label_extraction
+  overlay_labels: ["robot", "white plate", "bowl"] # Labels to overlay on the images
+  # labels: ["all objects", "robot", "white carton", "bread", "green bottle", "red can", "blue can", "red cube"]
+  # overlay_labels: ["plate", "bowl", "robot"]
+  run_on_first_frame_only: True
+  similarity_threshold: 0.7
+  nms_threshold: 0.3
+  generate_graph: false
+  save_highest_similarity_only: true
+  run_video_pipeline: false
+  annotation_type: mask #mask or bboxes
+
+# --- Label Extraction ---
+# This is used if the 'labels' list in run_settings is empty.
+label_extraction:
+  source: spacy # options: "flan", "spacy", or "combined"
+  mode: replace # replace or append
+
+# --- Workflows ---
+# Define different processing pipelines.
+workflows:
+  default:
+    # - preprocess: realesrgan
+    - detect: grounding_dino
+    - segment: sam
+    - similarity: clip
+    - similarity: blip
+  detection_only:
+    - detect: grounding_dino
+  detection_and_segmentation:
+    - preprocess: realesrgan
+    - detect: grounding_dino
+    - segment: sam
+  tracking_only:
+    - preprocess: realesrgan
+
+# --- Components ---
+
+# Preprocessors
+preprocessors:
+  realesrgan:
+    model_path: scripts/RealESRGAN/weights/RealESRGAN_x4plus.pth
+    scale: 4
+
+# Detectors
+detectors:
+  grounding_dino: 
+    config: weights/groundingDINO/GroundingDINO/groundingdino/config/GroundingDINO_SwinT_OGC.py
+    checkpoint: weights/groundingDINO/weights/groundingdino_swint_ogc.pth
+    box_threshold: 0.1
+    text_threshold: 0.35
+  mdetr:
+    checkpoint: weights/pretrained_resnet101_checkpoint.pth
+    confidence_threshold: 0.7
+  detic:
+    config_path: scripts/Detic/configs/Detic_LCOCOI21k_CLIP_SwinB_896b32_4x_ft4x_max-size.yaml
+    weights_path: https://dl.fbaipublicfiles.com/detic/Detic_LCOCOI21k_CLIP_SwinB_896b32_4x_ft4x_max-size.pth
+    confidence_threshold: 0.5
+
+# Segmenters
+segmenters:
+  sam:
+    checkpoint: weights/groundingDINO/weights/sam_vit_h_4b8939.pth
+    encoder_version: vit_h
+
+# Similarity Models
+similarity_models:
+  blip:
+    model_name: "Salesforce/blip-itm-base-coco"
+  clip:
+    model_name: "openai/clip-vit-base-patch32"

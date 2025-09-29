@@ -1,0 +1,28 @@
+defaults:
+  - _self_
+
+episode_number: "00048"
+
+paths:
+  frames: ../data/datasets/bridge/episode_00048
+  mask: /home/a50047777/transfered/final-pipeline/data/datasets/bridge/episode_00048/output/masks/frame_00000_final_masks.npy
+  bbox: ../data/datasets/bridge/episode_00048/bboxes/frame_00000_final_bbox.npy
+  output: ../data/datasets/bridge/episode_00048/output/video.mp4
+
+label_extraction:
+ source: spacy # spacy, flan, or combined
+ mode: append # replace or append
+
+# Optional: Provide a list of labels directly. If provided, this will override the label_extraction logic.
+labels: ["gripper"]
+
+checkpoints:
+  sam: ./Track-Anything/checkpoints/sam_vit_h_4b8939.pth
+  xmem: ./Track-Anything/checkpoints/XMem-s012.pth
+  e2fgvi: ./Track-Anything/checkpoints/E2FGVI-HQ-CVPR22.pth
+
+device: cuda:0
+
+hydra:
+  run:
+    dir: ./logs/${now:%Y-%m-%d}/${now:%H-%M-%S}
